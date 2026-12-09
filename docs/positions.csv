@@ -619,3 +619,4 @@ observed_at,latitude,longitude,speed_kn,course_deg,alarms,note
 2026-12-09T11:00:00Z,15.943193,-40.972369,6.0,265,,GPS Navionics
 2026-12-09T12:00:00Z,15.949532,-41.073461,5.8,278,,GPS Navionics
 2026-12-09T12:16:51Z,15.951262,-41.102211,6.2,270,,GPS Navionics
+2026-12-09T13:42:48Z,15.946934,-41.241302,12,279,,GPS Konectis
