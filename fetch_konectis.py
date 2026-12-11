@@ -16,7 +16,7 @@ from fetch_ais import (
     FetchError,
     append_fix,
     fetch_html,
-    format_iso,
+    insert_fix,
     update_last_fix,
 )
 from validate_positions import ValidationError, parse_observed_at, parse_optional_float, validate_path
@@ -131,15 +131,15 @@ def same_position(
 
 
 def apply_konectis_fix(csv_path: Path, fix: AisFix) -> bool:
-    """Append at a new place, or refresh the lone Konectis pin when still at berth."""
+    """Append at a new place, or refresh the lone Konectis pin when still at berth.
+
+    A fix older than the last row (GPX tracks often run past the latest beacon
+    report) is inserted at its chronological place instead of being dropped.
+    """
     positions = validate_path(csv_path)
     latest = positions[-1]
     if fix.observed_at <= latest.observed_at:
-        print(
-            f"No new position (latest CSV {format_iso(latest.observed_at)}, "
-            f"fetched {format_iso(fix.observed_at)})"
-        )
-        return False
+        return insert_fix(csv_path, fix, note=NOTE)
 
     if same_position(fix.latitude, fix.longitude, latest.latitude, latest.longitude):
         if latest.note == NOTE:

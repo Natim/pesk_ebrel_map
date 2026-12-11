@@ -213,6 +213,30 @@ def append_fix(csv_path: Path, fix: AisFix, *, note: str = NOTE) -> bool:
     return True
 
 
+def insert_fix(csv_path: Path, fix: AisFix, *, note: str = NOTE) -> bool:
+    """Insert a fix at its chronological place, unless that timestamp is already present."""
+    positions = validate_path(csv_path)
+    if any(position.observed_at == fix.observed_at for position in positions):
+        print(f"Position {format_iso(fix.observed_at)} already in CSV")
+        return False
+
+    with csv_path.open(encoding="utf-8", newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    index = sum(1 for position in positions if position.observed_at < fix.observed_at)
+    row = fix_to_row(fix, note)
+    rows.insert(index, row)
+    with csv_path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=REQUIRED_COLUMNS, lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
+    validate_path(csv_path)
+    print(
+        f"Inserted {row['observed_at']} at {row['latitude']}, {row['longitude']} "
+        f"{row['speed_kn']} kn {row['course_deg']}°"
+    )
+    return True
+
+
 def update_last_fix(csv_path: Path, fix: AisFix, *, note: str = NOTE) -> bool:
     positions = validate_path(csv_path)
     latest = positions[-1]

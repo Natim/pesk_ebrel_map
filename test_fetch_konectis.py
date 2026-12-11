@@ -111,6 +111,33 @@ class ApplyKonectisTests(unittest.TestCase):
             self.assertTrue(changed)
             self.assertEqual(len(validate_path(path)), 2)
 
+    def test_inserts_fix_older_than_gpx_track(self) -> None:
+        payload = (
+            "observed_at,latitude,longitude,speed_kn,course_deg,alarms,note\n"
+            "2026-12-11T13:00:00Z,16.083695,-45.927024,5.2,285,,GPS Navionics\n"
+            "2026-12-11T14:00:00Z,16.116459,-46.045714,6.9,293,,GPS Navionics\n"
+            "2026-12-11T16:38:44Z,16.184775,-46.354826,6.3,280,,GPS Navionics\n"
+        )
+        older = AisFix(
+            observed_at=datetime(2026, 12, 11, 13, 37, 31, tzinfo=timezone.utc),
+            latitude=16.1,
+            longitude=-45.99,
+            speed_kn=12.0,
+            course_deg=285,
+        )
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "positions.csv"
+            path.write_text(payload, encoding="utf-8")
+            self.assertTrue(apply_konectis_fix(path, older))
+            positions = validate_path(path)
+            self.assertEqual(len(positions), 4)
+            self.assertEqual(positions[1].observed_at, older.observed_at)
+            self.assertEqual(positions[1].note, NOTE)
+            self.assertEqual(positions[-1].note, "GPS Navionics")
+
+            self.assertFalse(apply_konectis_fix(path, older))
+            self.assertEqual(len(validate_path(path)), 4)
+
 
 if __name__ == "__main__":
     unittest.main()
