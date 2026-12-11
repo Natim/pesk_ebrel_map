@@ -155,8 +155,11 @@ const REPO_URL = "https://github.com/Natim/pesk_ebrel_map";
 const ATLANTIC = [36.3, -17.6];
 const DEFAULT_ZOOM = 6;
 const FIT_WINDOW_DAYS = 30;
+// During the Atlantic crossing, open on Cabo Verde → Guadeloupe instead of the last month.
+const CROSSING_BOUNDS = L.latLngBounds([14.8, -61.9], [17.2, -22.6]);
+const CROSSING_VIEW_UNTIL = new Date("2026-12-19T00:00:00Z");
 
-const map = L.map("map").setView(ATLANTIC, DEFAULT_ZOOM);
+const map = L.map("map", { zoomSnap: 0.25 }).setView(ATLANTIC, DEFAULT_ZOOM);
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   maxZoom: 18,
   attribution: "© OpenStreetMap",
@@ -412,6 +415,13 @@ function recentPositions(positions) {
 }
 
 function fitTrack(positions) {
+  if (new Date() < CROSSING_VIEW_UNTIL) {
+    const latest = positions[positions.length - 1];
+    const bounds = L.latLngBounds(CROSSING_BOUNDS.getSouthWest(), CROSSING_BOUNDS.getNorthEast());
+    bounds.extend([latest.latitude, latest.longitude]);
+    map.fitBounds(bounds, fitOptions(positions));
+    return;
+  }
   const recent = recentPositions(positions);
   const bounds = L.latLngBounds(recent.map((item) => [item.latitude, item.longitude]));
   map.fitBounds(bounds, fitOptions(recent));
